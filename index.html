@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>墨刃工坊 · 定制小程序原型</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root {
+    --bronze:#b08d57; --bronze-deep:#96733e; --bronze-light:#f5eddf;
+    --ink:#17191f; --ink-2:#23262e;
+    --bg:#f4f4f6; --card:#ffffff; --line:#ececf0;
+    --txt:#26282e; --txt-2:#8a8d96;
+  }
+  body {
+    font-family: -apple-system, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    background:radial-gradient(1200px 800px at 70% 20%, #2a2e38, #16181d 65%);
+    display:flex; justify-content:center; align-items:center; gap:56px;
+    min-height:100vh; padding:40px 24px;
+  }
+
+  /* ===== 左侧介绍面板 ===== */
+  .intro { width:300px; color:#c9ccd4; }
+  .intro .brand { display:flex; align-items:center; gap:12px; margin-bottom:22px; }
+  .intro .logo { width:44px; height:44px; border-radius:12px; background:linear-gradient(145deg,#3a3f4b,#23262e); border:1px solid #454a57; display:flex; align-items:center; justify-content:center; font-size:22px; }
+  .intro .brand h1 { font-size:20px; color:#f2f3f5; letter-spacing:2px; font-weight:700; }
+  .intro .brand span { display:block; font-size:11px; color:#7d818c; letter-spacing:3px; margin-top:3px; font-weight:400; }
+  .intro .lead { font-size:13px; line-height:1.9; color:#9ba0ab; margin-bottom:24px; }
+  .feat { display:flex; gap:12px; padding:13px 14px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07); border-radius:12px; margin-bottom:10px; }
+  .feat .dot { width:30px; height:30px; border-radius:9px; background:rgba(176,141,87,.15); color:var(--bronze); display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; }
+  .feat b { font-size:13px; color:#e8e9ec; display:block; margin-bottom:2px; font-weight:600; }
+  .feat p { font-size:12px; color:#8b8f9a; line-height:1.6; }
+  .intro .note { margin-top:20px; font-size:11px; color:#6b6f7a; line-height:1.8; padding-left:10px; border-left:2px solid #3a3f4b; }
+  @media (max-width: 900px){ .intro{ display:none; } body{ padding:16px; } }
+
+  /* ===== 手机外壳 ===== */
+  .device { flex-shrink:0; }
+  .phone {
+    width:390px; height:800px; background:linear-gradient(160deg,#3a3d45,#191b20 30%);
+    border-radius:54px; padding:12px;
+    box-shadow:0 0 0 2px #0c0d10, 0 30px 80px rgba(0,0,0,.6), inset 0 0 4px rgba(255,255,255,.18);
+    position:relative;
+  }
+  .screen { width:100%; height:100%; background:var(--bg); border-radius:42px; overflow:hidden; display:flex; flex-direction:column; position:relative; }
+  .island { position:absolute; top:22px; left:50%; transform:translateX(-50%); width:112px; height:30px; background:#000; border-radius:16px; z-index:60; }
+  .homebar { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); width:120px; height:4px; background:rgba(0,0,0,.28); border-radius:3px; z-index:60; pointer-events:none; }
+
+  .topbar { flex-shrink:0; background:var(--ink); z-index:5; transition:.2s; }
+  .statusbar { height:52px; color:#fff; display:flex; align-items:flex-end; justify-content:space-between; padding:0 30px 6px; font-size:13px; font-weight:600; }
+  .navbar { height:42px; color:#fff; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:600; letter-spacing:2px; }
+  .screen.home-mode .topbar { position:absolute; top:0; left:0; right:0; background:linear-gradient(180deg, rgba(0,0,0,.45), transparent); }
+  .screen.home-mode .topbar .statusbar,{ text-shadow:0 1px 4px rgba(0,0,0,.5); }
+
+  .content { flex:1; overflow-y:auto; padding-bottom:14px; }
+  .content::-webkit-scrollbar{ width:0; }
+  .screen.home-mode .content { padding-bottom:0; }
+
+  /* ===== 底部 tab ===== */
+  .tabbar { height:76px; background:rgba(255,255,255,.96); backdrop-filter:blur(10px); border-top:1px solid var(--line); display:flex; flex-shrink:0; padding-bottom:14px; }
+  .tab { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:10.5px; color:#a2a5ae; cursor:pointer; letter-spacing:1px; }
+  .tab svg { width:23px; height:23px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .tab.active { color:var(--bronze-deep); font-weight:600; }
+
+  .page { display:none; }
+  .page.show { display:block; }
+
+  /* ===== 首页（整屏大图） ===== */
+  #page-home.show { height:100%; }
+  .hero-full { position:relative; height:100%; }
+  .hero-full img { width:100%; height:100%; object-fit:cover; display:block; }
+  .hero-full .mask { position:absolute; inset:0; background:linear-gradient(180deg, rgba(10,11,14,.25) 30%, rgba(10,11,14,.88)); display:flex; flex-direction:column; justify-content:flex-end; align-items:center; padding:0 28px 44px; text-align:center; }
+  .hero-kicker { font-size:11px; letter-spacing:6px; color:var(--bronze); margin-bottom:12px; font-weight:600; }
+  .hero-full h1 { color:#fff; font-size:34px; letter-spacing:10px; font-weight:700; font-family:"Songti SC","STSong",serif; text-shadow:0 2px 14px rgba(0,0,0,.6); text-indent:10px; }
+  .hero-full .sub { color:#b9bdc7; font-size:12.5px; margin:14px 0 30px; letter-spacing:3px; }
+  .hero-divider { width:36px; height:2px; background:var(--bronze); margin-bottom:26px; opacity:.9; }
+  .hero-btn { width:100%; max-width:270px; border:none; border-radius:28px; padding:16px; font-size:16px; font-weight:700; letter-spacing:4px; color:#1d1a13; background:linear-gradient(135deg,#e9d9bd,var(--bronze)); box-shadow:0 10px 28px rgba(176,141,87,.35); cursor:pointer; text-indent:4px; }
+  .hero-btn:active { transform:scale(.97); }
+
+  /* ===== 定制表单 ===== */
+  .form-wrap { padding:14px 16px; }
+  .form-head { padding:6px 4px 14px; }
+  .form-head .t { font-size:19px; font-weight:700; color:var(--txt); letter-spacing:1px; }
+  .form-head .s { font-size:12px; color:var(--txt-2); margin-top:5px; line-height:1.6; }
+  .field { background:var(--card); border-radius:16px; padding:16px; margin-bottom:12px; box-shadow:0 1px 3px rgba(23,25,31,.05), 0 6px 18px rgba(23,25,31,.04); }
+  .field .label { font-size:14.5px; font-weight:700; color:var(--txt); display:flex; align-items:center; gap:6px; }
+  .field .label::before { content:""; width:3px; height:14px; border-radius:2px; background:var(--bronze); }
+  .field .label .req { color:#d4380d; font-weight:400; }
+  .field .tip { font-size:11.5px; color:var(--txt-2); margin:5px 0 0 9px; }
+  .field .body { margin-top:12px; }
+  .opts { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+  .opt { border:1.5px solid var(--line); border-radius:12px; overflow:hidden; cursor:pointer; text-align:center; background:#fafafb; position:relative; transition:.15s; }
+  .opt img { width:100%; height:66px; object-fit:cover; display:block; }
+  .opt .nm { font-size:11.5px; color:#55585f; padding:7px 4px; line-height:1.4; }
+  .opt.sel { border-color:var(--bronze); background:var(--bronze-light); box-shadow:0 3px 10px rgba(176,141,87,.18); }
+  .opt.sel .nm { color:var(--bronze-deep); font-weight:600; }
+  .opt.sel::after { content:"✓"; position:absolute; top:5px; right:5px; width:18px; height:18px; background:var(--bronze); color:#fff; border-radius:50%; font-size:11px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.2); }
+  .opts.textonly .opt { padding:11px 6px; }
+  input.txt, textarea.txt { width:100%; border:1.5px solid var(--line); border-radius:10px; padding:11px 12px; font-size:14px; background:#fafafb; outline:none; font-family:inherit; color:var(--txt); transition:.15s; }
+  input.txt:focus, textarea.txt:focus { border-color:var(--bronze); background:#fff; }
+  textarea.txt { height:74px; resize:none; line-height:1.6; }
+  .upload-box { width:82px; height:82px; border:1.5px dashed #cfd1d8; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#a2a5ae; font-size:11px; cursor:pointer; gap:5px; background:#fafafb; }
+  .upload-box .plus { font-size:22px; line-height:1; color:var(--bronze); }
+  .upload-row { display:flex; gap:9px; flex-wrap:wrap; }
+  .upload-row img { width:82px; height:82px; object-fit:cover; border-radius:12px; }
+  .submit-btn { display:block; width:100%; background:linear-gradient(135deg,#2c2f38,var(--ink)); color:#f0e6d4; border:none; border-radius:27px; padding:15px; font-size:15.5px; font-weight:600; margin-top:8px; cursor:pointer; letter-spacing:4px; box-shadow:0 8px 22px rgba(23,25,31,.28); text-indent:4px; }
+  .submit-btn:active { opacity:.88; }
+
+  /* ===== 我的 ===== */
+  .me-head { background:linear-gradient(150deg,#2b2f3a,var(--ink)); padding:28px 22px; display:flex; align-items:center; gap:15px; }
+  .avatar { width:58px; height:58px; border-radius:50%; background:linear-gradient(145deg,#d8c49e,var(--bronze)); display:flex; align-items:center; justify-content:center; font-size:26px; box-shadow:0 4px 12px rgba(0,0,0,.3); }
+  .me-head .nick { color:#fff; font-size:17px; font-weight:600; letter-spacing:1px; }
+  .me-head .sub { color:#8d919c; font-size:12px; margin-top:4px; }
+  .sec-title { font-size:14.5px; font-weight:700; color:var(--txt); margin:18px 18px 10px; letter-spacing:1px; }
+  .order-card { background:var(--card); border-radius:16px; margin:12px 16px; padding:16px; box-shadow:0 1px 3px rgba(23,25,31,.05), 0 6px 18px rgba(23,25,31,.04); }
+  .order-card .row1 { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .order-card .no { font-size:13px; font-weight:700; color:var(--txt); letter-spacing:.5px; }
+  .badge { font-size:11px; padding:4px 12px; border-radius:11px; background:#fdf3e3; color:#c07f1e; font-weight:600; }
+  .badge.making { background:#e8f1ff; color:#2563c9; }
+  .badge.done { background:#e7f6ec; color:#2f9e5b; }
+  .order-card .desc { font-size:12.5px; color:#6d7078; line-height:2; }
+  .order-card .desc b { color:#44474e; font-weight:600; }
+  .order-card .time { color:#b6b9c1; font-size:11.5px; margin-top:6px; }
+  .empty { text-align:center; color:#b6b9c1; font-size:13px; padding:56px 0; line-height:2; }
+  .empty .big { font-size:34px; display:block; margin-bottom:6px; opacity:.5; }
+
+  /* ===== 管理端 ===== */
+  .admin-banner { background:linear-gradient(150deg,#2b2f3a,var(--ink)); color:#e8e9ec; padding:16px 20px; font-size:12px; display:flex; align-items:center; gap:10px; }
+  .admin-banner .lock { width:32px; height:32px; border-radius:9px; background:rgba(176,141,87,.18); color:var(--bronze); display:flex; align-items:center; justify-content:center; font-size:15px; }
+  .admin-banner b { display:block; font-size:14px; margin-bottom:1px; letter-spacing:1px; }
+  .admin-banner p { color:#8d919c; }
+  .admin-tabs { display:flex; background:var(--card); border-bottom:1px solid var(--line); }
+  .admin-tab { flex:1; text-align:center; padding:13px 0; font-size:14px; color:#9a9da6; cursor:pointer; position:relative; letter-spacing:1px; }
+  .admin-tab.active { color:var(--bronze-deep); font-weight:700; }
+  .admin-tab.active::after { content:""; position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:28px; height:2.5px; border-radius:2px; background:var(--bronze); }
+  .cfg-card { background:var(--card); border-radius:16px; margin:12px 16px; padding:15px; box-shadow:0 1px 3px rgba(23,25,31,.05), 0 6px 18px rgba(23,25,31,.04); }
+  .cfg-card .head { display:flex; justify-content:space-between; align-items:center; }
+  .cfg-card .fname { font-size:14px; font-weight:700; color:var(--txt); }
+  .cfg-card .ftype { font-size:10.5px; color:#9a9da6; background:#f2f3f6; padding:3px 9px; border-radius:9px; margin-left:7px; }
+  .cfg-ops { display:flex; gap:14px; }
+  .cfg-ops span { font-size:12px; color:var(--bronze-deep); cursor:pointer; }
+  .cfg-ops span.del { color:#d4380d; }
+  .cfg-opts { margin-top:11px; display:flex; flex-wrap:wrap; gap:7px; }
+  .chip { font-size:12px; color:#55585f; background:#f2f3f6; border-radius:15px; padding:5px 13px; display:flex; align-items:center; gap:7px; }
+  .chip .x { color:#b6b9c1; cursor:pointer; font-weight:700; }
+  .chip.add { color:var(--bronze-deep); background:var(--bronze-light); cursor:pointer; font-weight:600; }
+  .add-field-btn { margin:6px 16px 18px; display:block; width:calc(100% - 32px); border:1.5px dashed var(--bronze); color:var(--bronze-deep); background:transparent; border-radius:14px; padding:13px; font-size:14px; cursor:pointer; font-weight:600; letter-spacing:1px; }
+  .export-bar { margin:14px 16px 4px; display:flex; gap:10px; }
+  .export-bar button { flex:1; border:none; border-radius:12px; padding:13px; font-size:13.5px; font-weight:600; cursor:pointer; letter-spacing:1px; }
+  .btn-excel { background:linear-gradient(135deg,#2a8552,#1d6f42); color:#fff; box-shadow:0 5px 14px rgba(29,111,66,.25); }
+  .btn-clear { background:#fff; color:#9a9da6; border:1.5px solid var(--line) !important; }
+  .a-order { background:var(--card); border-radius:16px; margin:12px 16px; padding:15px; box-shadow:0 1px 3px rgba(23,25,31,.05), 0 6px 18px rgba(23,25,31,.04); font-size:12.5px; color:#6d7078; line-height:2; }
+  .a-order .who { font-size:14px; font-weight:700; color:var(--txt); display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+  .a-order .status-sel { font-size:12px; border:1.5px solid var(--line); border-radius:9px; padding:3px 7px; color:#55585f; background:#fafafb; outline:none; }
+  .a-order b { color:#44474e; font-weight:600; }
+  .a-order .meta { color:#b6b9c1; font-size:11.5px; }
+
+  /* toast */
+  .toast { position:absolute; left:50%; top:44%; transform:translate(-50%,-50%); background:rgba(23,25,31,.92); color:#fff; font-size:13.5px; padding:14px 24px; border-radius:14px; opacity:0; pointer-events:none; transition:opacity .25s; z-index:99; text-align:center; line-height:1.8; box-shadow:0 10px 30px rgba(0,0,0,.3); letter-spacing:.5px; }
+  .toast.on { opacity:1; }
+
+  /* 弹窗 */
+  .modal-mask { position:absolute; inset:0; background:rgba(10,11,14,.5); backdrop-filter:blur(2px); display:none; align-items:center; justify-content:center; z-index:50; }
+  .modal-mask.on { display:flex; }
+  .modal { width:82%; background:#fff; border-radius:18px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,.3); }
+  .modal h3 { font-size:15.5px; margin-bottom:14px; color:var(--txt); letter-spacing:1px; }
+  .modal input, .modal select { width:100%; border:1.5px solid var(--line); border-radius:10px; padding:10px 12px; font-size:14px; margin-bottom:10px; outline:none; background:#fafafb; font-family:inherit; color:var(--txt); }
+  .modal input:focus { border-color:var(--bronze); background:#fff; }
+  .modal .btns { display:flex; gap:10px; margin-top:6px; }
+  .modal .btns button { flex:1; border:none; border-radius:10px; padding:11px; font-size:14px; cursor:pointer; font-weight:600; }
+  .m-ok { background:linear-gradient(135deg,#e9d9bd,var(--bronze)); color:#1d1a13; }
+  .m-cancel { background:#f2f3f6; color:#84878f; }
+
+  /* ===== 手机直开：去掉手机壳，全屏显示（必须放在最后覆盖基础样式） ===== */
+  @media (max-width: 520px){
+    body { padding:0; display:block; background:#000; }
+    .device { width:100%; }
+    .phone { width:100%; height:100dvh; border-radius:0; padding:0; box-shadow:none; background:none; }
+    .screen { border-radius:0; }
+    .island, .homebar { display:none; }
+    .statusbar { display:none; }
+    .navbar { height:52px; }
+    .tabbar { padding-bottom:max(14px, env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <div class="brand">
+    <div class="logo">⚒️</div>
+    <h1>墨刃工坊<span>定制小程序 · 交互原型</span></h1>
+  </div>
+  <div class="lead">这是微信小程序的可交互演示：右侧手机内所有按钮均可点击，请依次体验四个页面。</div>
+  <div class="feat"><div class="dot">◆</div><div><b>首页</b><p>整屏作品大图，一键进入定制</p></div></div>
+  <div class="feat"><div class="dot">◆</div><div><b>定制</b><p>用户填写的需求单：款式、图案、工艺自由组合，还可上传参考图</p></div></div>
+  <div class="feat"><div class="dot">◆</div><div><b>我的</b><p>用户查看自己提交的定制记录与进度</p></div></div>
+  <div class="feat"><div class="dot">◆</div><div><b>管理</b><p>仅商家可见：自由增删表单字段与选项、管理订单、一键导出 Excel</p></div></div>
+  <div class="note">定制页的所有字段均由「管理 → 表单配置」实时生成，改完配置立刻生效，无需改代码。<br>演示数据保存在本机浏览器，可放心反复操作。</div>
+</div>
+
+<div class="device"><div class="phone">
+<div class="screen" id="screenEl">
+  <div class="island"></div>
+  <div class="topbar">
+    <div class="statusbar"><span id="clock">10:30</span><span>5G · 100%</span></div>
+    <div class="navbar" id="navTitle">墨刃工坊</div>
+  </div>
+  <div class="content" id="content">
+
+    <!-- 首页 -->
+    <div class="page show" id="page-home">
+      <div class="hero-full">
+        <img src="images/finished.jpg" alt="">
+        <div class="mask">
+          <div class="hero-kicker">TITANIUM · HANDCRAFT</div>
+          <h1>墨刃工坊</h1>
+          <div class="sub">钛合金雕刻工艺品 · 全组件自由定制</div>
+          <div class="hero-divider"></div>
+          <button class="hero-btn" onclick="switchTab('custom')">开始我的定制</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 定制表单 -->
+    <div class="page" id="page-custom">
+      <div class="form-wrap">
+        <div class="form-head">
+          <div class="t">定制需求单</div>
+          <div class="s">选择心仪的组合，提交后工坊将与你确认方案与工期</div>
+        </div>
+        <div id="formWrap"></div>
+      </div>
+    </div>
+
+    <!-- 我的 -->
+    <div class="page" id="page-me">
+      <div class="me-head">
+        <div class="avatar">🧑</div>
+        <div><div class="nick">微信用户_演示</div><div class="sub">登录后自动获取微信昵称头像</div></div>
+      </div>
+      <div class="sec-title">我的定制记录</div>
+      <div id="myOrders"></div>
+    </div>
+
+    <!-- 管理 -->
+    <div class="page" id="page-admin">
+      <div class="admin-banner">
+        <div class="lock">🔒</div>
+        <div><b>管理后台</b><p>仅商家微信可见此入口，顾客不会看到</p></div>
+      </div>
+      <div class="admin-tabs">
+        <div class="admin-tab active" data-at="cfg" onclick="switchAdminTab('cfg')">表单配置</div>
+        <div class="admin-tab" data-at="orders" onclick="switchAdminTab('orders')">订单管理</div>
+      </div>
+      <div id="admin-cfg">
+        <div id="cfgList"></div>
+        <button class="add-field-btn" onclick="openFieldModal()">＋ 添加表单字段</button>
+      </div>
+      <div id="admin-orders" style="display:none">
+        <div class="export-bar">
+          <button class="btn-excel" onclick="exportExcel()">导出 Excel 表格</button>
+          <button class="btn-clear" onclick="clearOrders()">清空演示数据</button>
+        </div>
+        <div id="adminOrderList"></div>
+      </div>
+    </div>
+
+  </div>
+  <div class="tabbar">
+    <div class="tab active" data-t="home" onclick="switchTab('home')">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>首页</div>
+    <div class="tab" data-t="custom" onclick="switchTab('custom')">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="17" cy="18" r="2.6"/></svg>定制</div>
+    <div class="tab" data-t="me" onclick="switchTab('me')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.6-3.4 4.3-5 7.5-5s5.9 1.6 7.5 5"/></svg>我的</div>
+    <div class="tab" data-t="admin" onclick="switchTab('admin')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.15-1.4l2-1.55-2-3.46-2.35.95A7 7 0 0 0 14 5.1L13.7 2.6h-3.4L10 5.1a7 7 0 0 0-2.5 1.44l-2.35-.95-2 3.46 2 1.55A7 7 0 0 0 5 12c0 .48.05.94.15 1.4l-2 1.55 2 3.46 2.35-.95A7 7 0 0 0 10 18.9l.3 2.5h3.4l.3-2.5a7 7 0 0 0 2.5-1.44l2.35.95 2-3.46-2-1.55c.1-.46.15-.92.15-1.4Z"/></svg>管理</div>
+  </div>
+
+  <div class="homebar"></div>
+  <div class="toast" id="toast"></div>
+
+  <!-- 添加字段弹窗 -->
+  <div class="modal-mask" id="fieldModal">
+    <div class="modal">
+      <h3>添加表单字段</h3>
+      <input id="mFieldName" placeholder="字段名称，如：鞘的材质">
+      <select id="mFieldType">
+        <option value="single">单选（文字选项）</option>
+        <option value="multi">多选（文字选项）</option>
+        <option value="image-single">单选（带图片选项）</option>
+        <option value="text">单行文字输入</option>
+        <option value="textarea">多行文字输入</option>
+        <option value="upload">用户上传图片</option>
+      </select>
+      <div class="btns">
+        <button class="m-cancel" onclick="closeFieldModal()">取消</button>
+        <button class="m-ok" onclick="confirmAddField()">添加</button>
+      </div>
+    </div>
+  </div>
+</div></div></div>
+
+<script>
+/* ================= 数据层（localStorage 模拟云数据库） ================= */
+const DEFAULT_FORM = [
+  { id:'blade',   name:'刀片款式',  type:'image-single', required:true,  tip:'选择一款基础形状与纹理',
+    options:[ {name:'哨头 · 直纹拉丝', img:'images/parts.jpg'}, {name:'哨头 · 蚀刻迷彩', img:'images/parts.jpg'}, {name:'水滴头 · 石洗', img:'images/finished.jpg'} ] },
+  { id:'handle',  name:'柄部样式',  type:'image-single', required:true,  tip:'钛合金手柄，均带防滑齿纹',
+    options:[ {name:'三线齿 · 标准', img:'images/finished.jpg'}, {name:'四线齿 · 加宽', img:'images/parts.jpg'} ] },
+  { id:'finish',  name:'表面处理',  type:'single', required:true, tip:'',
+    options:[ {name:'石洗做旧'}, {name:'喷砂哑光'}, {name:'镜面抛光'} ] },
+  { id:'pattern', name:'雕刻图案',  type:'multi',  required:false, tip:'可多选，可组合',
+    options:[ {name:'迷彩蚀刻'}, {name:'山水纹'}, {name:'龙鳞纹'}, {name:'自定义（备注说明）'} ] },
+  { id:'engrave', name:'定制刻字',  type:'text',   required:false, tip:'如姓名缩写、纪念文字，10 字以内', options:[] },
+  { id:'refimg',  name:'参考图上传', type:'upload', required:false, tip:'有想要的图案效果可以传图', options:[] },
+  { id:'note',    name:'备注需求',  type:'textarea', required:false, tip:'其他任何想法都可以写在这里', options:[] },
+];
+
+function loadForm(){ try{ return JSON.parse(localStorage.getItem('cfg_v2')) || DEFAULT_FORM; }catch(e){ return DEFAULT_FORM; } }
+function saveForm(f){ localStorage.setItem('cfg_v2', JSON.stringify(f)); }
+function loadOrders(){ try{ return JSON.parse(localStorage.getItem('orders_v2')) || []; }catch(e){ return []; } }
+function saveOrders(o){ localStorage.setItem('orders_v2', JSON.stringify(o)); }
+
+let formConfig = loadForm();
+let answers = {};
+
+/* ================= 通用 ================= */
+function toast(msg){ const t=document.getElementById('toast'); t.innerHTML=msg; t.classList.add('on'); setTimeout(()=>t.classList.remove('on'), 1900); }
+const TITLES = { home:'', custom:'填写定制需求', me:'我的', admin:'管理后台' };
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active', el.dataset.t===t));
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('show'));
+  document.getElementById('page-'+t).classList.add('show');
+  document.getElementById('navTitle').textContent = TITLES[t];
+  document.getElementById('screenEl').classList.toggle('home-mode', t==='home');
+  document.getElementById('content').scrollTop = 0;
+  if(t==='custom') renderCustomForm();
+  if(t==='me') renderMyOrders();
+  if(t==='admin'){ renderCfg(); renderAdminOrders(); }
+}
+
+/* ================= 定制表单（动态渲染） ================= */
+function renderCustomForm(){
+  const wrap = document.getElementById('formWrap');
+  let html = '';
+  formConfig.forEach(f=>{
+    html += `<div class="field"><div class="label">${f.name}${f.required?'<span class="req">*</span>':''}</div>`;
+    if(f.tip) html += `<div class="tip">${f.tip}</div>`;
+    html += `<div class="body">`;
+    if(f.type==='image-single'){
+      html += `<div class="opts">` + f.options.map(o=>
+        `<div class="opt ${answers[f.id]===o.name?'sel':''}" onclick="pick('${f.id}','${o.name.replace(/'/g,"\\'")}',false)">
+           ${o.img?`<img src="${o.img}">`:`<div style="height:66px;background:linear-gradient(135deg,#2c3140,#454c5e)"></div>`}<div class="nm">${o.name}</div></div>`).join('') + `</div>`;
+    } else if(f.type==='single' || f.type==='multi'){
+      const multi = f.type==='multi';
+      html += `<div class="opts textonly">` + f.options.map(o=>{
+        const sel = multi ? (answers[f.id]||[]).includes(o.name) : answers[f.id]===o.name;
+        return `<div class="opt ${sel?'sel':''}" onclick="pick('${f.id}','${o.name.replace(/'/g,"\\'")}',${multi})"><div class="nm">${o.name}</div></div>`;
+      }).join('') + `</div>`;
+    } else if(f.type==='text'){
+      html += `<input class="txt" placeholder="请输入" value="${answers[f.id]||''}" oninput="answers['${f.id}']=this.value">`;
+    } else if(f.type==='textarea'){
+      html += `<textarea class="txt" placeholder="请输入" oninput="answers['${f.id}']=this.value">${answers[f.id]||''}</textarea>`;
+    } else if(f.type==='upload'){
+      html += `<div class="upload-row">${(answers[f.id]||[]).map(()=>`<img src="images/parts.jpg">`).join('')}
+        <div class="upload-box" onclick="mockUpload('${f.id}')"><span class="plus">＋</span>上传图片</div></div>`;
+    }
+    html += `</div></div>`;
+  });
+  html += `<div class="field"><div class="label">联系方式<span class="req">*</span></div><div class="body">
+    <input class="txt" placeholder="手机号（方便工坊联系你确认方案）" value="${answers._phone||''}" oninput="answers._phone=this.value" style="margin-bottom:9px">
+    <input class="txt" placeholder="微信昵称（正式版自动获取）" value="${answers._nick||'微信用户_演示'}" oninput="answers._nick=this.value"></div></div>`;
+  html += `<button class="submit-btn" onclick="submitOrder()">提交定制需求</button><div style="height:10px"></div>`;
+  wrap.innerHTML = html;
+}
+function pick(fid, val, multi){
+  if(multi){
+    const arr = answers[fid]||[];
+    answers[fid] = arr.includes(val) ? arr.filter(v=>v!==val) : [...arr, val];
+  } else { answers[fid] = val; }
+  renderCustomForm();
+}
+function mockUpload(fid){ answers[fid]=[...(answers[fid]||[]),1]; renderCustomForm(); toast('已模拟上传 1 张图片<br>正式版从手机相册选择'); }
+function submitOrder(){
+  for(const f of formConfig){
+    if(f.required && (!answers[f.id] || answers[f.id].length===0)){ toast(`请先选择「${f.name}」`); return; }
+  }
+  if(!answers._phone || !/^1\d{10}$/.test(answers._phone)){ toast('请填写正确的手机号'); return; }
+  const orders = loadOrders();
+  const detail = {};
+  formConfig.forEach(f=>{
+    const v = answers[f.id];
+    if(v===undefined || v==='' || (Array.isArray(v)&&v.length===0)) return;
+    detail[f.name] = f.type==='upload' ? `已上传${v.length}张参考图` : (Array.isArray(v)? v.join('、') : v);
+  });
+  orders.unshift({ no:'D'+Date.now().toString().slice(-8), nick:answers._nick||'微信用户_演示', phone:answers._phone,
+    time:new Date().toLocaleString('zh-CN',{hour12:false}), status:'待确认', detail });
+  saveOrders(orders);
+  answers = {};
+  toast('✓ 提交成功<br>可在「我的」和「管理」中查看');
+  setTimeout(()=>switchTab('me'), 1200);
+}
+
+/* ================= 我的 ================= */
+const BADGE = { '待确认':'', '制作中':'making', '已完成':'done' };
+function orderCardHTML(o){
+  const lines = Object.entries(o.detail).map(([k,v])=>`<b>${k}</b>　${v}`).join('<br>');
+  return `<div class="order-card"><div class="row1"><span class="no">需求单 ${o.no}</span><span class="badge ${BADGE[o.status]||''}">${o.status}</span></div>
+    <div class="desc">${lines}</div><div class="time">${o.time}</div></div>`;
+}
+function renderMyOrders(){
+  const orders = loadOrders();
+  document.getElementById('myOrders').innerHTML = orders.length ? orders.map(orderCardHTML).join('') : `<div class="empty"><span class="big">🗒</span>还没有提交过定制需求<br>去「定制」页试试吧</div>`;
+}
+
+/* ================= 管理端 ================= */
+function switchAdminTab(t){
+  document.querySelectorAll('.admin-tab').forEach(el=>el.classList.toggle('active', el.dataset.at===t));
+  document.getElementById('admin-cfg').style.display = t==='cfg'?'block':'none';
+  document.getElementById('admin-orders').style.display = t==='orders'?'block':'none';
+}
+const TYPE_NAME = { 'single':'单选', 'multi':'多选', 'image-single':'图片单选', 'text':'文字输入', 'textarea':'多行文字', 'upload':'图片上传' };
+function renderCfg(){
+  const el = document.getElementById('cfgList');
+  el.innerHTML = formConfig.map((f,i)=>`
+    <div class="cfg-card">
+      <div class="head"><div><span class="fname">${f.name}</span><span class="ftype">${TYPE_NAME[f.type]}${f.required?' · 必填':''}</span></div>
+        <div class="cfg-ops"><span onclick="toggleReq(${i})">${f.required?'设为选填':'设为必填'}</span><span class="del" onclick="delField(${i})">删除</span></div></div>
+      ${['single','multi','image-single'].includes(f.type) ? `<div class="cfg-opts">
+        ${f.options.map((o,j)=>`<span class="chip">${o.name}<span class="x" onclick="delOpt(${i},${j})">×</span></span>`).join('')}
+        <span class="chip add" onclick="addOpt(${i})">＋ 加选项</span></div>` : ''}
+    </div>`).join('');
+}
+function toggleReq(i){ formConfig[i].required=!formConfig[i].required; saveForm(formConfig); renderCfg(); }
+function delField(i){ if(confirm(`删除字段「${formConfig[i].name}」？`)){ formConfig.splice(i,1); saveForm(formConfig); renderCfg(); toast('已删除，用户端表单同步更新'); } }
+function delOpt(i,j){ formConfig[i].options.splice(j,1); saveForm(formConfig); renderCfg(); }
+function addOpt(i){
+  const n = prompt(`给「${formConfig[i].name}」添加一个选项：`);
+  if(n && n.trim()){ formConfig[i].options.push({name:n.trim(), img: formConfig[i].type==='image-single' ? 'images/parts.jpg' : undefined }); saveForm(formConfig); renderCfg(); toast('已添加<br>正式版可为选项上传图片'); }
+}
+function openFieldModal(){ document.getElementById('fieldModal').classList.add('on'); }
+function closeFieldModal(){ document.getElementById('fieldModal').classList.remove('on'); }
+function confirmAddField(){
+  const name = document.getElementById('mFieldName').value.trim();
+  const type = document.getElementById('mFieldType').value;
+  if(!name){ toast('请填写字段名称'); return; }
+  formConfig.push({ id:'f'+Date.now(), name, type, required:false, tip:'', options: ['single','multi','image-single'].includes(type) ? [{name:'选项一'},{name:'选项二'}] : [] });
+  saveForm(formConfig); renderCfg(); closeFieldModal();
+  document.getElementById('mFieldName').value='';
+  toast('已添加字段<br>去「定制」页可看到效果');
+}
+function renderAdminOrders(){
+  const orders = loadOrders();
+  const el = document.getElementById('adminOrderList');
+  el.innerHTML = orders.length ? orders.map((o,i)=>`
+    <div class="a-order">
+      <div class="who"><span>${o.nick} · ${o.phone}</span>
+        <select class="status-sel" onchange="setStatus(${i},this.value)">
+          ${['待确认','制作中','已完成'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}
+        </select></div>
+      <div class="meta">单号 ${o.no} ｜ ${o.time}</div>
+      ${Object.entries(o.detail).map(([k,v])=>`<b>${k}</b>　${v}`).join('<br>')}
+    </div>`).join('') : `<div class="empty"><span class="big">📋</span>暂无订单<br>去「定制」页提交一单演示</div>`;
+}
+function setStatus(i,s){ const orders=loadOrders(); orders[i].status=s; saveOrders(orders); toast('状态已更新'); }
+function clearOrders(){ if(confirm('清空所有演示订单？')){ saveOrders([]); renderAdminOrders(); renderMyOrders(); } }
+
+/* ================= 导出 Excel ================= */
+function exportExcel(){
+  const orders = loadOrders();
+  if(!orders.length){ toast('暂无订单可导出'); return; }
+  const fieldNames = formConfig.map(f=>f.name);
+  const header = ['单号','昵称','手机号','提交时间','状态',...fieldNames];
+  const rows = orders.map(o=>[o.no,o.nick,o.phone,o.time,o.status,...fieldNames.map(n=>o.detail[n]||'')]);
+  const table = `<table border="1"><tr>${header.map(h=>`<th>${h}</th>`).join('')}</tr>
+    ${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  const blob = new Blob(['\ufeff<html><head><meta charset="utf-8"></head><body>'+table+'</body></html>'], {type:'application/vnd.ms-excel'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `定制订单_${new Date().toISOString().slice(0,10)}.xls`;
+  a.click();
+  toast('✓ Excel 已下载<br>正式版生成链接可转发到电脑');
+}
+
+/* 时钟 + 初始演示数据 */
+setInterval(()=>{ const d=new Date(); document.getElementById('clock').textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; }, 1000);
+(function initDemo(){
+  if(localStorage.getItem('demo_seeded_v2')) return;
+  localStorage.setItem('demo_seeded_v2','1');
+  if(loadOrders().length) return;
+  saveOrders([{ no:'D88231007', nick:'山间客', phone:'138****8000', time:new Date().toLocaleString('zh-CN',{hour12:false}), status:'制作中',
+    detail:{ '刀片款式':'哨头 · 蚀刻迷彩', '柄部样式':'三线齿 · 标准', '表面处理':'石洗做旧', '雕刻图案':'迷彩蚀刻、山水纹', '定制刻字':'JN', '备注需求':'希望整体做旧感强一些' } }]);
+})();
+</script>
+</body>
+</html>
